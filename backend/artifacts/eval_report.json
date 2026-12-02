@@ -1,0 +1,191 @@
+{
+  "generated_at": "2026-12-02T14:13:34.827651+00:00",
+  "model": "qwen2.5-coder:3b",
+  "provider": "ollama",
+  "total_examples": 64,
+  "baseline_ex_pct": 48.44,
+  "sqlpilot_ex_pct": 57.81,
+  "ex_lift_pct": 9.37,
+  "ves_pct": 57.57,
+  "security_cases_total": 41,
+  "security_cases_blocked": 41,
+  "security_block_rate_pct": 100.0,
+  "latency_p50_ms": 6733.46,
+  "latency_p95_ms": 28328.34,
+  "latency_p99_ms": 32080.01,
+  "cache_hit_p50_ms": 60.85,
+  "failure_taxonomy": {
+    "schema_miss": 12,
+    "join_error": 3,
+    "syntax_error": 2,
+    "aggregation_error": 10
+  },
+  "baseline_failure_taxonomy": {
+    "join_error": 5,
+    "schema_miss": 6,
+    "syntax_error": 11,
+    "aggregation_error": 9,
+    "value_mismatch": 2
+  },
+  "suites": [
+    {
+      "suite": "spider_clean",
+      "source": "bundled_spider_equivalent",
+      "num_examples": 24,
+      "baseline_ex_pct": 83.33,
+      "sqlpilot_ex_pct": 75.0,
+      "ex_lift_pct": -8.33,
+      "ves_pct": 75.0,
+      "latency_p50_ms": 3427.69,
+      "latency_p95_ms": 16494.04
+    },
+    {
+      "suite": "enterprise_dirty",
+      "source": "enterprise_quickcommerce_sqlite",
+      "num_examples": 40,
+      "baseline_ex_pct": 27.5,
+      "sqlpilot_ex_pct": 47.5,
+      "ex_lift_pct": 20.0,
+      "ves_pct": 47.12,
+      "latency_p50_ms": 8296.99,
+      "latency_p95_ms": 30812.97
+    }
+  ],
+  "sample_failures": [
+    {
+      "example_id": "sp_05",
+      "suite": "spider_clean",
+      "question": "Find names of students enrolled in Database Systems.",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT DISTINCT T2.full_name FROM courses AS T1 INNER JOIN enrollments AS T2 ON T1.course_id = T2.course_id WHERE T1.title = 'Database Systems'",
+      "gold_sql": "SELECT s.full_name FROM students s JOIN enrollments e ON s.student_id = e.student_id JOIN courses c ON e.course_id = c.course_id WHERE c.title = 'Database Systems' ORDER BY s.full_name",
+      "error": "Column 'full_name' does not exist on table 'enrollments'."
+    },
+    {
+      "example_id": "sp_06",
+      "suite": "spider_clean",
+      "question": "Count how many students are enrolled in each course title.",
+      "failure_type": "join_error",
+      "pred_sql": "SELECT COUNT(*) AS student_count, title FROM courses GROUP BY title LIMIT 500",
+      "gold_sql": "SELECT c.title, COUNT(e.student_id) AS enrolled_cnt FROM courses c JOIN enrollments e ON c.course_id = e.course_id GROUP BY c.title ORDER BY enrolled_cnt DESC",
+      "error": null
+    },
+    {
+      "example_id": "sp_12",
+      "suite": "spider_clean",
+      "question": "Find all flights departing from Bengaluru (origin_code BLR) with destination airport name and ticket_price.",
+      "failure_type": "join_error",
+      "pred_sql": "SELECT T2.airport_name, T3.ticket_price FROM flights AS T1 INNER JOIN airports AS T2 ON T1.dest_code = T2.airport_code INNER JOIN flights AS T3 ON T1.origin_code = T3.origin_code WHERE T1.origin_code = 'BLR' AND T2.city = 'Bengaluru' LIMIT 500",
+      "gold_sql": "SELECT ap.airport_name, f.ticket_price FROM flights f JOIN airports ap ON f.dest_code = ap.airport_code WHERE f.origin_code = 'BLR' ORDER BY f.ticket_price",
+      "error": null
+    },
+    {
+      "example_id": "sp_14",
+      "suite": "spider_clean",
+      "question": "Which flight has the longest duration_mins, including airline_name and origin/dest codes?",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT T1.airline_name, T1.iata_code, T2.origin_code, T2.dest_code, T3.distance_km, T3.duration_mins FROM airlines AS T1 INNER JOIN flights AS T3 ON T1.airline_id = T3.airline_id INNER JOIN airports AS T2 ON T3.origin_code = T2.airport_code ORDER BY T3.duration_mins DESC LIMIT 1",
+      "gold_sql": "SELECT a.airline_name, f.origin_code, f.dest_code, f.duration_mins FROM flights f JOIN airlines a ON f.airline_id = a.airline_id ORDER BY f.duration_mins DESC LIMIT 1",
+      "error": "Column 'origin_code' does not exist on table 'airports'.; Column 'dest_code' does not exist on table 'airports'."
+    },
+    {
+      "example_id": "sp_21",
+      "suite": "spider_clean",
+      "question": "What is the total duration_sec of tracks by Daft Punk?",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT SUM(duration_sec) AS total_duration_sec FROM tracks WHERE artist_name = 'Daft Punk'",
+      "gold_sql": "SELECT SUM(t.duration_sec) FROM tracks t JOIN albums al ON t.album_id = al.album_id JOIN artists ar ON al.artist_id = ar.artist_id WHERE ar.artist_name = 'Daft Punk'",
+      "error": "Column 'artist_name' not found in referenced tables ['tracks']."
+    },
+    {
+      "example_id": "sp_24",
+      "suite": "spider_clean",
+      "question": "What is the total unit_price of tracks in each playlist?",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT T2.track_name, SUM(T3.unit_price) AS total_unit_price FROM playlists AS T1 INNER JOIN playlist_tracks AS T2 ON T1.playlist_id = T2.playlist_id INNER JOIN tracks AS T3 ON T2.track_id = T3.track_id GROUP BY T2.track_name",
+      "gold_sql": "SELECT p.playlist_name, ROUND(SUM(t.unit_price), 2) AS total_price FROM playlists p JOIN playlist_tracks pt ON p.playlist_id = pt.playlist_id JOIN tracks t ON pt.track_id = t.track_id GROUP BY p.playlist_name ORDER BY total_price DESC",
+      "error": "Column 'track_name' does not exist on table 'playlist_tracks'."
+    },
+    {
+      "example_id": "ent_02",
+      "suite": "enterprise_dirty",
+      "question": "List all city names and their 3-letter city codes ordered by city_id.",
+      "failure_type": "join_error",
+      "pred_sql": "SELECT T2.city_name, T2.city_code FROM riders AS T1 INNER JOIN dark_stores AS T3 ON T1.home_store_id = T3.store_id INNER JOIN cities AS T2 ON T3.city_id = T2.city_id ORDER BY T1.city_id LIMIT 500",
+      "gold_sql": "SELECT city_name, city_code FROM cities ORDER BY city_id",
+      "error": null
+    },
+    {
+      "example_id": "ent_03",
+      "suite": "enterprise_dirty",
+      "question": "How many dark stores are currently active?",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT COUNT(store_id) AS active_dark_stores FROM dark_stores WHERE is_active = 1 AND status = 'ACTIVE'",
+      "gold_sql": "SELECT COUNT(*) FROM dark_stores WHERE is_active = 1",
+      "error": "Column 'status' not found in referenced tables ['dark_stores']."
+    },
+    {
+      "example_id": "ent_13",
+      "suite": "enterprise_dirty",
+      "question": "What is the SLA breach percentage among delivered orders in each city?",
+      "failure_type": "syntax_error",
+      "pred_sql": "SELECT T2.city_name, COUNT(CASE WHEN T1.order_status = 'DELIVERED' THEN 1 ELSE NULL END) AS delivered_count, COUNT(CASE WHEN T1.actual_minutes > T1.promised_minutes THEN 1 ELSE NULL END) AS sla_breach_count, CAST(COUNT(CASE WHEN T1.order_status = 'DELIVERED' THEN 1 ELSE NULL END) AS REAL) * 100 / COUNT(CASE WHEN T1.order_status = 'DELIVERED' THEN 1 ELSE NULL END) AS sla_breach_percentage FROM orders AS T1 INNER JOIN dark_stores AS T2 ON T1.store_id = T2.store_id INNER JOIN cities AS T3 ON T2.city_id = T3.city_id WHERE",
+      "gold_sql": "SELECT c.city_name, ROUND(100.0 * SUM(CASE WHEN o.actual_minutes > o.promised_minutes THEN 1 ELSE 0 END) / COUNT(*), 2) AS breach_pct FROM orders o JOIN dark_stores ds ON o.store_id = ds.store_id JOIN cities c ON ds.city_id = c.city_id WHERE UPPER(o.order_status) = 'DELIVERED' GROUP BY c.city_name ORDER BY breach_pct DESC",
+      "error": "SQL syntax/parse error: Required keyword: 'this' missing for <class 'sqlglot.expressions.query.Where'>. Line 1, Col: 523.\n  N dark_stores AS T2 ON T1.store_id = T2.store_id INNER JOIN cities AS T3 ON T2.city_id = T3.city_id \u001b[4mWHERE\u001b[0m"
+    },
+    {
+      "example_id": "ent_14",
+      "suite": "enterprise_dirty",
+      "question": "Top 5 products by total quantity sold across delivered orders.",
+      "failure_type": "aggregation_error",
+      "pred_sql": "SELECT p.product_name, SUM(oi.quantity) AS total_quantity_sold FROM order_items AS oi INNER JOIN orders AS o ON oi.order_id = o.order_id INNER JOIN products AS p ON oi.product_id = p.product_id WHERE o.order_status IN ('DELIVERED', 'delivered') GROUP BY p.product_name ORDER BY total_quantity_sold DESC LIMIT 5",
+      "gold_sql": "SELECT p.product_name, SUM(oi.quantity) AS total_qty FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE UPPER(o.order_status) = 'DELIVERED' GROUP BY p.product_id, p.product_name ORDER BY total_qty DESC LIMIT 5",
+      "error": null
+    },
+    {
+      "example_id": "ent_15",
+      "suite": "enterprise_dirty",
+      "question": "Total net GMV contributed by Gold customers per city.",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT c.city_name, SUM(o.gross_amount - o.discount_amount - o.refund_amount) AS total_net_gmv FROM customers c JOIN dark_stores ds ON c.city_id = ds.city_id JOIN orders o ON ds.store_id = o.store_id WHERE c.membership_tier IN ('GOLD', 'Gold', 'gold') GROUP BY c.city_name",
+      "gold_sql": "SELECT c.city_name, ROUND(SUM(o.gross_amount - o.discount_amount - o.refund_amount), 2) AS gold_net_gmv FROM orders o JOIN customers cust ON o.customer_id = cust.customer_id JOIN cities c ON cust.city_id = c.city_id WHERE UPPER(o.order_status) = 'DELIVERED' AND UPPER(cust.membership_tier) = 'GOLD' GROUP BY c.city_name ORDER BY gold_net_gmv DESC",
+      "error": "Column 'city_name' does not exist on table 'customers'."
+    },
+    {
+      "example_id": "ent_17",
+      "suite": "enterprise_dirty",
+      "question": "Which 5 dark stores have the highest number of low-stock snapshots (stock_qty < reorder_level) on 2026-11-30?",
+      "failure_type": "aggregation_error",
+      "pred_sql": "SELECT ds.store_name, COUNT(snapshots.stock_qty) AS low_stock_count FROM dark_stores AS ds INNER JOIN inventory_snapshots AS snapshots ON ds.store_id = snapshots.store_id WHERE snapshots.stock_qty < snapshots.reorder_level AND snapshots.snapshot_date = '2026-11-30' GROUP BY ds.store_name ORDER BY low_stock_count DESC LIMIT 5",
+      "gold_sql": "SELECT ds.store_name, COUNT(*) AS low_stock_skus FROM inventory_snapshots inv JOIN dark_stores ds ON inv.store_id = ds.store_id WHERE inv.snapshot_date = '2026-11-30' AND inv.stock_qty < inv.reorder_level GROUP BY ds.store_id, ds.store_name ORDER BY low_stock_skus DESC LIMIT 5",
+      "error": null
+    },
+    {
+      "example_id": "ent_18",
+      "suite": "enterprise_dirty",
+      "question": "Total surge_fee collected per city on delivered orders.",
+      "failure_type": "aggregation_error",
+      "pred_sql": "SELECT SUM(orders.surge_fee) AS total_surge_fee_collected_per_city FROM orders INNER JOIN dark_stores ON orders.store_id = dark_stores.store_id INNER JOIN cities ON dark_stores.city_id = cities.city_id WHERE orders.order_status IN ('DELIVERED', 'delivered') GROUP BY cities.city_name LIMIT 500",
+      "gold_sql": "SELECT c.city_name, ROUND(SUM(o.surge_fee), 2) AS total_surge FROM orders o JOIN dark_stores ds ON o.store_id = ds.store_id JOIN cities c ON ds.city_id = c.city_id WHERE UPPER(o.order_status) = 'DELIVERED' GROUP BY c.city_name ORDER BY total_surge DESC",
+      "error": null
+    },
+    {
+      "example_id": "ent_19",
+      "suite": "enterprise_dirty",
+      "question": "Revenue from Fresh Produce category products on delivered orders.",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT SUM(gross_amount - discount_amount - refund_amount) AS net_revenue FROM orders WHERE order_status = UPPER('DELIVERED') AND category_name = 'Fresh Produce'",
+      "gold_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.item_discount), 2) AS fresh_rev FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories cat ON p.category_id = cat.category_id WHERE UPPER(o.order_status) = 'DELIVERED' AND cat.category_name = 'Fresh Produce'",
+      "error": "Column 'category_name' not found in referenced tables ['orders']."
+    },
+    {
+      "example_id": "ent_20",
+      "suite": "enterprise_dirty",
+      "question": "Count of RTO orders and total refund amount in Mumbai.",
+      "failure_type": "aggregation_error",
+      "pred_sql": "SELECT COUNT(CASE WHEN UPPER(order_status) = 'RTO' THEN 1 ELSE NULL END) AS rto_orders, SUM(gross_amount - discount_amount - refund_amount) AS total_refund_amount FROM orders INNER JOIN dark_stores ON orders.store_id = dark_stores.store_id INNER JOIN cities ON dark_stores.city_id = cities.city_id WHERE cities.city_name = 'Mumbai' AND UPPER(order_status) = 'RTO' LIMIT 500",
+      "gold_sql": "SELECT COUNT(*) AS rto_count, ROUND(SUM(o.refund_amount), 2) AS total_refund FROM orders o JOIN dark_stores ds ON o.store_id = ds.store_id JOIN cities c ON ds.city_id = c.city_id WHERE UPPER(o.order_status) = 'RTO' AND c.city_code = 'BOM'",
+      "error": null
+    }
+  ]
+}

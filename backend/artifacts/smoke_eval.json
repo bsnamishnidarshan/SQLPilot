@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-02T13:24:39.085205+00:00",
+  "model": "qwen2.5-coder:3b",
+  "provider": "ollama",
+  "total_examples": 5,
+  "baseline_ex_pct": 100.0,
+  "sqlpilot_ex_pct": 100.0,
+  "ex_lift_pct": 0.0,
+  "ves_pct": 100.0,
+  "security_cases_total": 41,
+  "security_cases_blocked": 41,
+  "security_block_rate_pct": 100.0,
+  "latency_p50_ms": 5167.61,
+  "latency_p95_ms": 9088.97,
+  "latency_p99_ms": 9788.85,
+  "cache_hit_p50_ms": 56.89,
+  "failure_taxonomy": {},
+  "baseline_failure_taxonomy": {},
+  "suites": [
+    {
+      "suite": "spider_clean",
+      "source": "bundled_spider_equivalent",
+      "num_examples": 5,
+      "baseline_ex_pct": 100.0,
+      "sqlpilot_ex_pct": 100.0,
+      "ex_lift_pct": 0.0,
+      "ves_pct": 100.0,
+      "latency_p50_ms": 5167.61,
+      "latency_p95_ms": 9088.97
+    }
+  ],
+  "sample_failures": []
+}

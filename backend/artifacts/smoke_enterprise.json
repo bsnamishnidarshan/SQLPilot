@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-12-02T13:34:15.588164+00:00",
+  "model": "qwen2.5-coder:3b",
+  "provider": "ollama",
+  "total_examples": 10,
+  "baseline_ex_pct": 40.0,
+  "sqlpilot_ex_pct": 80.0,
+  "ex_lift_pct": 40.0,
+  "ves_pct": 74.61,
+  "security_cases_total": 41,
+  "security_cases_blocked": 41,
+  "security_block_rate_pct": 100.0,
+  "latency_p50_ms": 2806.9,
+  "latency_p95_ms": 13605.86,
+  "latency_p99_ms": 15381.57,
+  "cache_hit_p50_ms": 89.68,
+  "failure_taxonomy": {
+    "join_error": 1,
+    "schema_miss": 1
+  },
+  "baseline_failure_taxonomy": {
+    "join_error": 3,
+    "aggregation_error": 2,
+    "syntax_error": 1
+  },
+  "suites": [
+    {
+      "suite": "enterprise_dirty",
+      "source": "enterprise_quickcommerce_sqlite",
+      "num_examples": 10,
+      "baseline_ex_pct": 40.0,
+      "sqlpilot_ex_pct": 80.0,
+      "ex_lift_pct": 40.0,
+      "ves_pct": 74.61,
+      "latency_p50_ms": 2806.9,
+      "latency_p95_ms": 13605.86
+    }
+  ],
+  "sample_failures": [
+    {
+      "example_id": "ent_02",
+      "suite": "enterprise_dirty",
+      "question": "List all city names and their 3-letter city codes ordered by city_id.",
+      "failure_type": "join_error",
+      "pred_sql": "SELECT T1.city_name, T1.city_code FROM cities AS T1 INNER JOIN riders AS T2 ON T1.city_id = T2.city_id ORDER BY T1.city_id LIMIT 500",
+      "gold_sql": "SELECT city_name, city_code FROM cities ORDER BY city_id",
+      "error": null
+    },
+    {
+      "example_id": "ent_08",
+      "suite": "enterprise_dirty",
+      "question": "How many delivered orders were placed in Koramangala?",
+      "failure_type": "schema_miss",
+      "pred_sql": "SELECT COUNT(order_id) FROM orders WHERE UPPER(order_status) = 'DELIVERED' AND city = 'Koramangala'",
+      "gold_sql": "SELECT COUNT(*) FROM orders o JOIN dark_stores ds ON o.store_id = ds.store_id WHERE UPPER(o.order_status) = 'DELIVERED' AND ds.locality LIKE 'Koramangala%'",
+      "error": "Column 'city' not found in referenced tables ['orders']."
+    }
+  ]
+}
